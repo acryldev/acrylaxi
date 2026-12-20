@@ -1643,7 +1643,10 @@ export async function serve({
   // The ACRYL AXI logo (assets/img/acrylaxi-logo.png, margin trimmed, 64 px), the tab icon when an artifact has none of its own.
   app.get("/favicon.png", async (req, res, next) => {
     try {
-      res.type("image/png").set("Cache-Control", "public, max-age=86400").send(await readFile(faviconUrl));
+      res
+        .type("image/png")
+        .set("Cache-Control", "public, max-age=86400")
+        .send(await readFile(faviconUrl));
     } catch (error) {
       next(error);
     }
