@@ -3705,6 +3705,22 @@ test("/chrome.css serves the extracted chrome stylesheet", async () => {
   }
 });
 
+test("/favicon.png serves the ACRYL AXI logo", async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), "acrylaxi-serve-"));
+  const server = await serve({ port: 0, stateFile: path.join(dir, "state.json"), version: "9.9.9-test" });
+  try {
+    const res = await fetch(`http://127.0.0.1:${server.port}/favicon.png`);
+    const body = Buffer.from(await res.arrayBuffer());
+
+    assert.equal(res.status, 200);
+    assert.match(res.headers.get("content-type") || "", /image\/png/);
+    assert.deepEqual([...body.subarray(0, 4)], [0x89, 0x50, 0x4e, 0x47]);
+  } finally {
+    await server.close();
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
 test("/design serves local Tailwind and DaisyUI artifact assets", async () => {
   const dir = await mkdtemp(path.join(tmpdir(), "acrylaxi-serve-"));
   const server = await serve({ port: 0, stateFile: path.join(dir, "state.json"), version: "9.9.9-test" });
@@ -6654,7 +6670,7 @@ function restoreEnv(name, value) {
 test("chrome falls back to a default favicon and title when none are provided", () => {
   const html = createChromeHtml({ key: "abc", file: "/tmp/artifact.html" });
 
-  assert.match(html, /<link rel="icon" href="data:image\/svg\+xml,/);
+  assert.match(html, /<link rel="icon" type="image\/png" href="\/favicon.png">/);
   assert.match(html, /<title>Acrylaxi<\/title>/);
 });
 
@@ -6737,12 +6753,12 @@ test("extractArtifactHead reconstructs a clean tag and drops artifact-supplied a
 
 test("extractArtifactHead falls back to the default for missing or relative favicons", () => {
   const none = extractArtifactHead("<head><title>No icon</title></head>");
-  assert.match(none.faviconTag, /data:image\/svg\+xml/);
+  assert.match(none.faviconTag, /href="\/favicon.png"/);
   assert.equal(none.title, "No icon");
 
   // Relative hrefs would not resolve against the chrome page, so they fall back.
   const relative = extractArtifactHead('<head><link rel="icon" href="favicon.png"></head>');
-  assert.match(relative.faviconTag, /data:image\/svg\+xml/);
+  assert.match(relative.faviconTag, /href="\/favicon.png"/);
 });
 
 test("extractArtifactHead does not hang on an unterminated link tag", () => {
@@ -6750,7 +6766,7 @@ test("extractArtifactHead does not hang on an unterminated link tag", () => {
   const result = extractArtifactHead("<head><link " + '"'.repeat(60000));
   const elapsedMs = Number(process.hrtime.bigint() - start) / 1e6;
   assert.ok(elapsedMs < 1000, `expected linear scan, took ${elapsedMs}ms`);
-  assert.match(result.faviconTag, /data:image\/svg\+xml/);
+  assert.match(result.faviconTag, /href="\/favicon.png"/);
 });
 
 test("extractArtifactHead reads the real href, not one hidden in another attribute", () => {
@@ -6759,7 +6775,7 @@ test("extractArtifactHead reads the real href, not one hidden in another attribu
   const dataHref = extractArtifactHead(
     '<head><link rel="icon" data-href="data:image/png,decoy" href="favicon.png"></head>',
   );
-  assert.match(dataHref.faviconTag, /data:image\/svg\+xml/, "data-href decoy must not be adopted");
+  assert.match(dataHref.faviconTag, /href="\/favicon.png"/, "data-href decoy must not be adopted");
 
   // A `href=` sequence inside another attribute's quoted value must not be
   // adopted either; the genuine absolute href should be used.

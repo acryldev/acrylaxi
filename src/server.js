@@ -90,6 +90,7 @@ import {
 
 const chromeClientUrl = new URL("./chrome-client.js", import.meta.url);
 const chromeCssUrl = new URL("./chrome.css", import.meta.url);
+const faviconUrl = new URL("./favicon.png", import.meta.url);
 const designAssetUrls = {
   "daisyui.css": {
     packaged: new URL("./design/daisyui.css", import.meta.url),
@@ -1639,6 +1640,15 @@ export async function serve({
     }
   });
 
+  // The ACRYL AXI logo (assets/img/acrylaxi-logo.png, margin trimmed, 64 px), the tab icon when an artifact has none of its own.
+  app.get("/favicon.png", async (req, res, next) => {
+    try {
+      res.type("image/png").set("Cache-Control", "public, max-age=86400").send(await readFile(faviconUrl));
+    } catch (error) {
+      next(error);
+    }
+  });
+
   app.get("/chrome.css", async (req, res, next) => {
     try {
       res.type("text/css").send(await readFile(chromeCssUrl, "utf8"));
@@ -2965,8 +2975,7 @@ function normalizeFlagValue(value) {
   return value === undefined || value === null ? "" : String(value).trim().toLowerCase();
 }
 
-const ACRYLAXI_DEFAULT_FAVICON =
-  "<link rel=\"icon\" href=\"data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>\u{1F48E}</text></svg>\">";
+const ACRYLAXI_DEFAULT_FAVICON = '<link rel="icon" type="image/png" href="/favicon.png">';
 
 function readTagAttr(tag, name) {
   // Tokenize real attributes rather than searching for the bare name anywhere in
